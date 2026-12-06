@@ -4,12 +4,12 @@ import fs from 'node:fs';
 const html = fs.readFileSync('index.html', 'utf8');
 const cut = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); if (i < 0 || j < 0) throw new Error('marker ' + a); return html.slice(i, j); };
 const code = cut('const w=(', 'const inWindow') + cut('const NUMS=', 'const CONT=') + cut('const INTRO=', 'function introView')
-  + ';return{START,PLACES,EVENTS,ADVENT,CHARS,CANDO,INTRO,NUMS,numZh}';
+  + ';return{START,PLACES,BJ,EVENTS,ADVENT,CHARS,CANDO,INTRO,NUMS,numZh}';
 const D = new Function(code)();
 const out = new Set(); const add = t => { t = String(t || '').trim(); if (t) out.add(t); };
 // Same joining as the app's sTxt(): words separated by spaces, punctuation stuck to the word before it.
 const join = s => s.split(' ').map(t => t.split('|')).reduce((o, p) => p.length > 1 ? o + (o ? ' ' : '') + p[0] : o + p[0], '');
-for (const p of [D.START, ...D.PLACES, ...D.EVENTS]) {
+for (const p of [D.START, ...D.PLACES, ...D.BJ, ...D.EVENTS]) {
   add(p.jp);
   for (const l of p.lessons) {
     l.words.forEach(x => add(x.hz)); l.sents.forEach(s => add(join(s)));
