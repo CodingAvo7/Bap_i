@@ -1,0 +1,63 @@
+name: Regenerate audio (ElevenLabs)
+
+on:
+  workflow_dispatch:
+    inputs:
+      voice_id:
+        description: ElevenLabs voice ID (pick a native Korean voice in the Voice Library)
+        required: true
+      speed:
+        description: Speaking speed (0.7 = slowest, 1.0 = normal)
+        required: false
+        default: '0.8'
+      model_id:
+        description: ElevenLabs model
+        required: false
+        default: eleven_multilingual_v2
+      language_code:
+        description: Language code (e.g. ko), only for models that accept it
+        required: false
+        default: ''
+      test_label:
+        description: Leave empty for the real run. A label makes a 50-clip sample on the audio-test branch instead
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  audio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Generate clips
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          VOICE_ID: ${{ inputs.voice_id }}
+          SPEED: ${{ inputs.speed }}
+          MODEL_ID: ${{ inputs.model_id }}
+          LANGUAGE_CODE: ${{ inputs.language_code }}
+          TEST_LABEL: ${{ inputs.test_label }}
+        run: node tools/eleven.mjs
+      - name: Save sample run
+        if: ${{ inputs.test_label != '' }}
+        run: |
+          git config user.name "Claude"
+          git config user.email "noreply@anthropic.com"
+          git fetch origin audio-test || true
+          git checkout -B audio-test
+          git add -A audio-test
+          git commit -m "Audio sample: ${{ inputs.test_label }}" || true
+          git push -f origin audio-test
+      - name: Commit
+        if: ${{ inputs.test_label == '' }}
+        run: |
+          git config user.name "Claude"
+          git config user.email "noreply@anthropic.com"
+          git add -A audio index.html
+          git diff --cached --quiet || git commit -m "Regenerate audio with ElevenLabs (voice ${{ inputs.voice_id }}, speed ${{ inputs.speed }})"
+          git pull --rebase origin main && git push
